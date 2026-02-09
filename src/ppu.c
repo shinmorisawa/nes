@@ -149,10 +149,12 @@ void emulate_ppu(void) {
         }
     }
 
-    if (ppu.dot == 256) {
-        increment_scroll_y();
-    } else if (ppu.dot == 257) {
+    if (ppu.dot == 257) {
         reset_x_scroll();
+    }
+
+    if (ppu.dot == 257 && ppu.scanline < 240) {
+        increment_scroll_y();
     }
 
     if (ppu.dot >= 280 && ppu.dot <= 304 && ppu.scanline == 261) {
