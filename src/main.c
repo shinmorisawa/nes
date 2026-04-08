@@ -5,7 +5,7 @@
 
 #define MAX_CYCLE_PER_FRAME 29780 // for NTSC
 
-bool logging = false; // enable tracelogs
+bool logging = true; // enable tracelogs
 
 int main(int argc, char** argv) {
     char* rom = "";

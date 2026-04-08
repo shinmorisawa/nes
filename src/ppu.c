@@ -3,7 +3,7 @@
 #include <raylib.h>
 #include <stdio.h>
 
-Color tilemap[256 * 240];
+Color tilemap[256 * 240] = {0};
 static Texture2D screen;
 
 PPU ppu = {0};
@@ -115,14 +115,10 @@ void emulate_ppu(void) {
                         ppu.step_temp = read_ppu(ppu.address_bus);
                         break;
                     case 3:
-                        ppu.attribute = ppu.step_temp;
-                        if ((ppu.v & 3) >= 2) {
-                            ppu.attribute = (u8)(ppu.attribute >> 2);
-                        }
-                        if ((((ppu.v & 0b0000001111100000) >> 5) & 3) >= 2) {
-                            ppu.attribute = (u8)(ppu.attribute >> 4);
-                        }
-                        ppu.attribute = (u8)(ppu.attribute & 3);
+                        u8 shift = 0;
+                        if (ppu.v & 0x02) shift += 2;
+                        if (ppu.v & 0x40) shift += 4;
+                        ppu.attribute = (ppu.step_temp >> shift) & 0x03;
                         break;
                     case 4:
                         ppu.address_bus = (u16)(((ppu.v & 0b0111000000000000) >> 12) | ppu.next_char * 16 | (ppu.bg_pattern_table ? 0x1000 : 0));
@@ -165,13 +161,13 @@ void emulate_ppu(void) {
         u8 palette_h = 0;
         u8 palette_l = 0;
         if (ppu.render_bg && (ppu.dot > 8 || ppu.px_mask_bg)) {
-            u8 col0 = (u8)((ppu.shift_pattern_l >> (15 - ppu.scroll_fine_x)) & 1);
-            u8 col1 = (u8)((ppu.shift_pattern_h >> (15 - ppu.scroll_fine_x)) & 1);
-            palette_l = (u8)((col1 << 1) | col0);
+            u8 col0 = (ppu.shift_pattern_l & 0x8000) ? 1 : 0;
+            u8 col1 = (ppu.shift_pattern_h & 0x8000) ? 1 : 0;
+            palette_l = (col1 << 1) | col0;
 
-            u8 pal0 = (u8)(((ppu.shift_attr_l) >> (15 - ppu.scroll_fine_x)) & 1);
-            u8 pal1 = (u8)(((ppu.shift_attr_h) >> (15 - ppu.scroll_fine_x)) & 1);
-            palette_h = (u8)((pal1 << 1) | pal0);
+            u8 pal0 = (ppu.shift_attr_l & 0x8000) ? 1 : 0;
+            u8 pal1 = (ppu.shift_attr_h & 0x8000) ? 1 : 0;
+            palette_h = (pal1 << 1) | pal0;
 
             if (palette_l == 0 && palette_h != 0) {
                 palette_h = 0;
@@ -181,7 +177,7 @@ void emulate_ppu(void) {
         u8 index = (palette_h << 2) | palette_l;
         Color c = palette[ppu.palette[index & 0x3F]];
         c.a = 255;
-        tilemap[(ppu.dot) + (ppu.scanline * 256)] = c;
+        tilemap[(ppu.dot - 1) + (ppu.scanline * 256)] = c;
     }
 
     if (ppu.dot > 341) {

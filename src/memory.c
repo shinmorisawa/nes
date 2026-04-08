@@ -14,7 +14,7 @@ u8 read_mem(u16 addr) {
     }
 
     if (addr < 0x4000) {
-        addr &= 0x2007;
+        addr = 0x2000 + (addr & 7);
         switch (addr) {
             case 0x2002:
                 u8 ppu_status = 0;
@@ -61,9 +61,9 @@ void write_mem(u16 addr, u8 value) {
                 ppu.enable_nmi = (value & 0x80) != 0;
                 break;
             case 0x2001: // PPUMASK
-                ppu.px_mask_bg = (value & 2) != 0;
-                ppu.px_mask_sprites = (value & 4) != 0;
-                ppu.render_bg = (value & 8) != 0;
+                ppu.px_mask_bg = (value & 0x2) != 0;
+                ppu.px_mask_sprites = (value & 0x4) != 0;
+                ppu.render_bg = (value & 0x8) != 0;
                 ppu.render_sprites = (value & 0x10) != 0;
                 break;
             case 0x2002: // PPUSTATUS
@@ -94,6 +94,7 @@ void write_mem(u16 addr, u8 value) {
                 if (ppu.v < 0x2000) {
                     if (memory.rom.ines_hdr[5] == 0) {
                         memory.rom.chrrom[ppu.v] = value;
+                    } else {
                     }
                 } else if (ppu.v < 0x3F00) {
                     if ((memory.rom.ines_hdr[6] & 1) == 0) {
